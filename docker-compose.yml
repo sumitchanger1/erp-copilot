@@ -1,0 +1,27 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw
+      MYSQL_DATABASE: erp
+      MYSQL_USER: erp
+      MYSQL_PASSWORD: erp_pw
+    volumes:
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpw"]
+      interval: 5s
+      retries: 20
+  api:
+    build: .
+    ports: ["8000:8000"]
+    env_file: [.env]
+    environment:
+      DATABASE_URL: mysql+pymysql://erp:erp_pw@db:3306/erp
+      READONLY_DATABASE_URL: mysql+pymysql://copilot_ro:copilot_ro_pw@db:3306/erp
+      AUTO_SEED: "true"
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  dbdata:
